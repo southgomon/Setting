@@ -152,7 +152,7 @@ return function(G)
 	end
 
 	function Music.FetchAsset(file, title)
-		local path = Assets.Path("gomon_music_" .. file)
+		local path = Assets.Path("zenra_music_" .. file)
 
 		Music.SetStatus("Checking " .. title .. "...")
 
@@ -226,7 +226,7 @@ return function(G)
 				end
 
 				local sound = Instance.new("Sound")
-				sound.Name = "GomonMusic"
+				sound.Name = "ZenraMusic"
 				sound.SoundId = asset
 				sound.Volume = Music.State.Volume
 				sound.Looped = true
@@ -256,6 +256,7 @@ return function(G)
 
 		Music.Dropdown = section:Dropdown({
 			Title = "Song",
+			Desc = "Choose which song to play",
 			Flag = "Music_Song",
 			Values = {"Loading..."},
 			Value = "Loading...",
