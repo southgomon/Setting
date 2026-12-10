@@ -1,15 +1,15 @@
 return function(G)
 	local Camera, LocalPlayer, Maid, Runtime, UserInputService, Vector3_zero, addToggle, getCharacterRefs, math_clamp, newMaid, parentGui, setToggle = G.Camera, G.LocalPlayer, G.Maid, G.Runtime, G.UserInputService, G.Vector3_zero, G.addToggle, G.getCharacterRefs, G.math_clamp, G.newMaid, G.parentGui, G.setToggle
 
-	local RENDER_KEY = "GomonFreecamRender"
-	local UI_NAME = "GomonFreecamUi"
+	local RENDER_KEY = "ZenraFreecamRender"
+	local UI_NAME = "ZenraFreecamUi"
 	local ACTION_NAMES = {
-		"GomonFreecamKeyboard",
-		"GomonFreecamMousePan",
-		"GomonFreecamMouseWheel",
-		"GomonFreecamGamepadButton",
-		"GomonFreecamGamepadTrigger",
-		"GomonFreecamGamepadThumbstick"
+		"ZenraFreecamKeyboard",
+		"ZenraFreecamMousePan",
+		"ZenraFreecamMouseWheel",
+		"ZenraFreecamGamepadButton",
+		"ZenraFreecamGamepadTrigger",
+		"ZenraFreecamGamepadThumbstick"
 	}
 	local CORE_GUIS = {"Backpack", "Chat", "Health", "PlayerList"}
 	local NAV_GAIN = 64
@@ -287,7 +287,7 @@ return function(G)
 				if gui:IsA("ScreenGui")
 					and gui.Enabled
 					and gui ~= Freecam.Ui
-					and not string.find(gui.Name, "Gomon", 1, true) then
+					and not string.find(gui.Name, "Zenra", 1, true) then
 					table.insert(saved.Guis, gui)
 				end
 			end
@@ -359,7 +359,7 @@ return function(G)
 					and gui.Enabled
 					and gui ~= Freecam.Ui
 					and not known[gui]
-					and not string.find(gui.Name, "Gomon", 1, true) then
+					and not string.find(gui.Name, "Zenra", 1, true) then
 					guis[#guis + 1] = gui
 				end
 			end
