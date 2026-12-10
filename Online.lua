@@ -134,7 +134,7 @@ return function(G)
 			end
 
 			mark = Instance.new("BillboardGui")
-			mark.Name = "GomonDeveloperTag"
+			mark.Name = "ZenraDeveloperTag"
 			mark.Adornee = root
 			mark.AlwaysOnTop = false
 			mark.Size = UDim2.fromScale(2.6, 0.3)
@@ -301,7 +301,7 @@ return function(G)
 
 	local function sendPresence()
 		if not httpRequest then
-			warn("[GOMON] presence: executor tidak punya request()")
+			warn("[ZENRA] presence: executor tidak punya request()")
 			return
 		end
 
@@ -317,7 +317,7 @@ return function(G)
 		})
 
 		if not ok or not isSuccess(response) then
-			warn("[GOMON] presence gagal: " .. tostring(ok and response and response.StatusCode or response))
+			warn("[ZENRA] presence gagal: " .. tostring(ok and response and response.StatusCode or response))
 		end
 	end
 
