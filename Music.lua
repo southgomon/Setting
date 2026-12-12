@@ -1,10 +1,32 @@
 return function(G)
-	local Assets, HttpService, Runtime, addButton, addSection, addSlider, logWarning, notify, setLabel = G.Assets, G.HttpService, G.Runtime, G.addButton, G.addSection, G.addSlider, G.logWarning, G.notify, G.setLabel
+	local Assets = G.Assets
+	local HttpService = G.HttpService
+	local Runtime = G.Runtime
+	local addButton = G.addButton
+	local addSection = G.addSection
+	local addSlider = G.addSlider
+	local logWarning = G.logWarning
+	local notify = G.notify
+	local setLabel = G.setLabel
 
 	local MUSIC_BASE = "https://raw.githubusercontent.com/southgomon/Gomon-Music/main/"
 	local MIN_AUDIO_BYTES = 1000
 	local LOAD_ATTEMPTS = 3
 	local SoundService = game:GetService("SoundService")
+
+	local httpGet = G.Http and G.Http.Get or function(url)
+		local ok, body = pcall(game.HttpGet, game, url)
+
+		if ok and type(body) == "string" and body ~= "" then
+			return body
+		end
+
+		return nil, ok and "empty response" or tostring(body)
+	end
+
+	local function isSafeFileName(name)
+		return not name:find("[/\\:%?#]") and not name:find("..", 1, true)
+	end
 
 	local Music = {
 		Name = "Music",
@@ -50,22 +72,16 @@ return function(G)
 	end
 
 	function Music.ReadList()
-		for _ = 1, LOAD_ATTEMPTS do
-			if not Runtime.Active then
-				return nil
-			end
+		local data = httpGet(MUSIC_BASE .. "songs.json", {Attempts = LOAD_ATTEMPTS, Cache = false})
 
-			local ok, data = pcall(game.HttpGet, game, MUSIC_BASE .. "songs.json")
+		if type(data) ~= "string" then
+			return nil
+		end
 
-			if ok and type(data) == "string" then
-				local okJson, decoded = pcall(HttpService.JSONDecode, HttpService, data)
+		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, data)
 
-				if okJson and type(decoded) == "table" then
-					return decoded
-				end
-			end
-
-			task.wait(1)
+		if ok and type(decoded) == "table" then
+			return decoded
 		end
 
 		return nil
@@ -85,6 +101,7 @@ return function(G)
 				and type(item.file) == "string"
 				and item.name ~= ""
 				and item.file ~= ""
+				and isSafeFileName(item.file)
 
 			if valid then
 				songs.Names[#songs.Names + 1] = item.name
@@ -161,14 +178,14 @@ return function(G)
 		if not (okExists and exists) then
 			Music.SetStatus("Downloading " .. title .. "...")
 
-			local ok, data = pcall(game.HttpGet, game, MUSIC_BASE .. file)
+			local data, fetchError = httpGet(MUSIC_BASE .. file, {Attempts = LOAD_ATTEMPTS, Cache = false})
 
-			if not ok then
-				Music.SetStatus("Download error: " .. tostring(data))
+			if not data then
+				Music.SetStatus("Download error: " .. tostring(fetchError))
 				return nil
 			end
 
-			if type(data) ~= "string" or #data <= MIN_AUDIO_BYTES then
+			if #data <= MIN_AUDIO_BYTES then
 				Music.SetStatus("Download invalid")
 				return nil
 			end
