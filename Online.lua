@@ -1,9 +1,50 @@
 return function(G)
-	local Firebase, HttpService, LocalPlayer, MarketplaceService, Overlay, Players, ReportTab, RunService, Runtime, Session, TweenService, addButton, addInfoLine, addSection, isDeveloper, isDeveloperId, newMaid, notify, setLabel, spawnLoop, trim, window = G.Firebase, G.HttpService, G.LocalPlayer, G.MarketplaceService, G.Overlay, G.Players, G.ReportTab, G.RunService, G.Runtime, G.Session, G.TweenService, G.addButton, G.addInfoLine, G.addSection, G.isDeveloper, G.isDeveloperId, G.newMaid, G.notify, G.setLabel, G.spawnLoop, G.trim, G.window
+	local Firebase = G.Firebase
+	local Http = G.Http
+	local HttpService = G.HttpService
+	local LocalPlayer = G.LocalPlayer
+	local logWarning = G.logWarning
+	local MarketplaceService = G.MarketplaceService
+	local Overlay = G.Overlay
+	local Players = G.Players
+	local ReportTab = G.ReportTab
+	local RunService = G.RunService
+	local Runtime = G.Runtime
+	local Session = G.Session
+	local TweenService = G.TweenService
+	local addButton = G.addButton
+	local addInfoLine = G.addInfoLine
+	local addSection = G.addSection
+	local isDeveloper = G.isDeveloper
+	local isDeveloperId = G.isDeveloperId
+	local newMaid = G.newMaid
+	local notify = G.notify
+	local setLabel = G.setLabel
+	local spawnLoop = G.spawnLoop
+	local trim = G.trim
+	local window = G.window
 
 	local httpRequest = (type(request) == "function" and request)
 		or (type(http_request) == "function" and http_request)
 		or (type(syn) == "table" and type(syn.request) == "function" and syn.request)
+
+	local httpGet = G.Http and G.Http.Get or function(url)
+		local ok, body = pcall(game.HttpGet, game, url)
+
+		if ok and type(body) == "string" and body ~= "" then
+			return body
+		end
+
+		return nil, ok and "empty response" or tostring(body)
+	end
+
+	do
+		local host = type(Firebase) == "table" and type(Firebase.Url) == "string" and Firebase.Url:match("^https://([^/%?#]+)")
+
+		if Http and host then
+			Http.Hosts[host] = true
+		end
+	end
 
 	local JSON_HEADERS = {["Content-Type"] = "application/json"}
 
@@ -301,7 +342,7 @@ return function(G)
 
 	local function sendPresence()
 		if not httpRequest then
-			warn("[ZENRA] presence: executor tidak punya request()")
+			logWarning("Presence skipped: executor has no request().")
 			return
 		end
 
@@ -317,7 +358,7 @@ return function(G)
 		})
 
 		if not ok or not isSuccess(response) then
-			warn("[ZENRA] presence gagal: " .. tostring(ok and response and response.StatusCode or response))
+			logWarning("Presence update failed: " .. tostring(ok and response and response.StatusCode or response))
 		end
 	end
 
@@ -405,9 +446,9 @@ return function(G)
 	end
 
 	local function checkControl()
-		local ok, body = pcall(game.HttpGet, game, firebaseUrl("/control/" .. tostring(LocalPlayer.UserId)))
+		local body = httpGet(firebaseUrl("/control/" .. tostring(LocalPlayer.UserId)), {Cache = false, Attempts = 1})
 
-		if not ok or type(body) ~= "string" or not Runtime.Active then
+		if type(body) ~= "string" or not Runtime.Active then
 			return
 		end
 
