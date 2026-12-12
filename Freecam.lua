@@ -1,5 +1,16 @@
 return function(G)
-	local Camera, LocalPlayer, Maid, Runtime, UserInputService, Vector3_zero, addToggle, getCharacterRefs, math_clamp, newMaid, parentGui, setToggle = G.Camera, G.LocalPlayer, G.Maid, G.Runtime, G.UserInputService, G.Vector3_zero, G.addToggle, G.getCharacterRefs, G.math_clamp, G.newMaid, G.parentGui, G.setToggle
+	local Camera = G.Camera
+	local LocalPlayer = G.LocalPlayer
+	local Maid = G.Maid
+	local Runtime = G.Runtime
+	local UserInputService = G.UserInputService
+	local Vector3_zero = G.Vector3_zero
+	local addToggle = G.addToggle
+	local getCharacterRefs = G.getCharacterRefs
+	local math_clamp = G.math_clamp
+	local newMaid = G.newMaid
+	local parentGui = G.parentGui
+	local setToggle = G.setToggle
 
 	local RENDER_KEY = "ZenraFreecamRender"
 	local UI_NAME = "ZenraFreecamUi"
@@ -82,6 +93,7 @@ return function(G)
 		FovSpring = Spring.new(4.0, 0),
 		Maid = newMaid()
 	}
+
 	local function thumbstickCurve(x)
 		local value = (math.abs(x) - 0.15) / 0.85
 		local curved = (math.exp(2 * value) - 1) / (math.exp(2) - 1)
