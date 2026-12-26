@@ -1,16 +1,11 @@
-return function(G)
-	local Camera = G.Camera
-	local LocalPlayer = G.LocalPlayer
-	local Maid = G.Maid
-	local Runtime = G.Runtime
-	local UserInputService = G.UserInputService
-	local Vector3_zero = G.Vector3_zero
-	local addToggle = G.addToggle
-	local getCharacterRefs = G.getCharacterRefs
-	local math_clamp = G.math_clamp
-	local newMaid = G.newMaid
-	local parentGui = G.parentGui
-	local setToggle = G.setToggle
+return function(ctx)
+	local Camera = ctx.Camera
+	local Character = ctx.Character
+	local LocalPlayer = ctx.LocalPlayer
+	local Runtime = ctx.Runtime
+	local Ui = ctx.Ui
+	local UserInputService = ctx.Services.UserInputService
+	local Util = ctx.Util
 
 	local RENDER_KEY = "ZenraFreecamRender"
 	local UI_NAME = "ZenraFreecamUi"
@@ -28,8 +23,8 @@ return function(G)
 	local FOV_GAIN = 300
 	local PITCH_LIMIT = math.rad(90)
 
-	local ContextActionService = game:GetService("ContextActionService")
-	local StarterGui = game:GetService("StarterGui")
+	local ContextActionService = ctx.Services.ContextActionService
+	local StarterGui = ctx.Services.StarterGui
 
 	local Spring = {}
 	Spring.__index = Spring
@@ -60,8 +55,8 @@ return function(G)
 		Name = "Freecam",
 		Active = false,
 		Toggle = nil,
-		State = {Speed = 50, GuiHidden = true},
-		Pos = Vector3_zero,
+		Settings = {Speed = 50, GuiHidden = true},
+		Pos = Vector3.zero,
 		Rot = Vector2.new(),
 		Fov = 70,
 		NavSpeed = 1,
@@ -91,14 +86,14 @@ return function(G)
 		VelSpring = Spring.new(1.5, Vector3.new()),
 		PanSpring = Spring.new(1.0, Vector2.new()),
 		FovSpring = Spring.new(4.0, 0),
-		Maid = newMaid()
+		Maid = ctx.NewMaid()
 	}
 
 	local function thumbstickCurve(x)
 		local value = (math.abs(x) - 0.15) / 0.85
 		local curved = (math.exp(2 * value) - 1) / (math.exp(2) - 1)
 
-		return math.sign(x) * math_clamp(curved, 0, 1)
+		return math.sign(x) * math.clamp(curved, 0, 1)
 	end
 
 	local function zeroTable(tbl)
@@ -110,7 +105,7 @@ return function(G)
 	function Freecam.ReadMove(dt)
 		local keys, pad, dpad = Freecam.Keys, Freecam.Pad, Freecam.Dpad
 
-		Freecam.NavSpeed = math_clamp(Freecam.NavSpeed + dt * (keys.Up - keys.Down) * 0.75, 0.01, 4)
+		Freecam.NavSpeed = math.clamp(Freecam.NavSpeed + dt * (keys.Up - keys.Down) * 0.75, 0.01, 4)
 
 		local gamepad = Vector3.new(
 			thumbstickCurve(pad.Thumbstick1.X),
@@ -166,7 +161,7 @@ return function(G)
 			camera.CameraType = Enum.CameraType.Scriptable
 		end
 
-		local _, _, root = getCharacterRefs()
+		local _, _, root = Character.GetRefs()
 
 		if root and not root.Anchored then
 			root.Anchored = true
@@ -179,15 +174,15 @@ return function(G)
 
 		local zoomFactor = math.sqrt(math.tan(math.rad(35)) / math.tan(math.rad(Freecam.Fov / 2)))
 
-		Freecam.Fov = math_clamp(Freecam.Fov + fov * FOV_GAIN * (dt / zoomFactor), 1, 120)
+		Freecam.Fov = math.clamp(Freecam.Fov + fov * FOV_GAIN * (dt / zoomFactor), 1, 120)
 
 		local rot = Freecam.Rot + pan * PAN_GAIN * (dt / zoomFactor)
 		Freecam.Rot = Vector2.new(
-			math_clamp(rot.X, -PITCH_LIMIT, PITCH_LIMIT),
+			math.clamp(rot.X, -PITCH_LIMIT, PITCH_LIMIT),
 			rot.Y % (2 * math.pi)
 		)
 
-		local gain = NAV_GAIN * (Freecam.State.Speed / 50)
+		local gain = NAV_GAIN * (Freecam.Settings.Speed / 50)
 		local cframe = CFrame.new(Freecam.Pos)
 			* CFrame.fromOrientation(Freecam.Rot.X, Freecam.Rot.Y, 0)
 			* CFrame.new(vel * gain * dt)
@@ -315,7 +310,7 @@ return function(G)
 			return
 		end
 
-		local hidden = Freecam.State.GuiHidden
+		local hidden = Freecam.Settings.GuiHidden
 
 		for name, enabled in pairs(saved.Core) do
 			pcall(StarterGui.SetCoreGuiEnabled, StarterGui, Enum.CoreGuiType[name], enabled and not hidden)
@@ -389,7 +384,7 @@ return function(G)
 		gui.DisplayOrder = 998
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-		parentGui(gui)
+		Util.ParentGui(gui)
 		Freecam.Ui = gui
 		Freecam.Maid:Give(gui)
 
@@ -475,7 +470,7 @@ return function(G)
 		end)
 
 		Freecam.Maid:Connect(eye.Activated, function()
-			Freecam.State.GuiHidden = not Freecam.State.GuiHidden
+			Freecam.Settings.GuiHidden = not Freecam.Settings.GuiHidden
 			Freecam.ApplyGuis()
 		end)
 	end
@@ -494,7 +489,7 @@ return function(G)
 		Camera.Claim(Freecam.Name, Freecam.Stop)
 
 		Freecam.Active = true
-		Freecam.State.GuiHidden = true
+		Freecam.Settings.GuiHidden = true
 
 		local pitch, yaw = camera.CFrame:ToOrientation()
 		Freecam.Rot = Vector2.new(pitch, yaw)
@@ -591,7 +586,7 @@ return function(G)
 		end
 
 		Camera.Release(Freecam.Name)
-		setToggle(Freecam.Toggle, false)
+		Ui.SetToggle(Freecam.Toggle, false)
 		Camera.Restore()
 	end
 
@@ -600,19 +595,19 @@ return function(G)
 	end
 
 	function Freecam.BuildUi(section)
-		Freecam.Toggle = addToggle(section, "Freecam", "Freecam_Enabled", function(value)
+		Freecam.Toggle = Ui.AddToggle(section, "Freecam", "Freecam_Enabled", function(value)
 			if not value then
 				Freecam.Stop()
 				return
 			end
 
 			if not Freecam.Start() then
-				setToggle(Freecam.Toggle, false)
+				Ui.SetToggle(Freecam.Toggle, false)
 			end
 		end)
 	end
 
 	Runtime.OnShutdown(Freecam.Shutdown)
 
-	G.Freecam = Freecam
+	ctx.Freecam = Freecam
 end
