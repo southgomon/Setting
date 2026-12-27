@@ -1,17 +1,28 @@
-return function(ctx)
-	local Assets = ctx.Assets
-	local HttpService = ctx.Services.HttpService
-	local Log = ctx.Log
-	local Runtime = ctx.Runtime
-	local SoundService = ctx.Services.SoundService
-	local Ui = ctx.Ui
-	local Util = ctx.Util
+return function(G)
+	local Assets = G.Assets
+	local HttpService = G.HttpService
+	local Runtime = G.Runtime
+	local addButton = G.addButton
+	local addSection = G.addSection
+	local addSlider = G.addSlider
+	local logWarning = G.logWarning
+	local notify = G.notify
+	local setLabel = G.setLabel
 
 	local MUSIC_BASE = "https://raw.githubusercontent.com/southgomon/Gomon-Music/main/"
 	local MIN_AUDIO_BYTES = 1000
 	local LOAD_ATTEMPTS = 3
+	local SoundService = game:GetService("SoundService")
 
-	local httpGet = ctx.Http.Get
+	local httpGet = G.Http and G.Http.Get or function(url)
+		local ok, body = pcall(game.HttpGet, game, url)
+
+		if ok and type(body) == "string" and body ~= "" then
+			return body
+		end
+
+		return nil, ok and "empty response" or tostring(body)
+	end
 
 	local function isSafeFileName(name)
 		return not name:find("[/\\:%?#]") and not name:find("..", 1, true)
@@ -26,12 +37,12 @@ return function(ctx)
 		Sound = nil,
 		Dropdown = nil,
 		StatusLabel = nil,
-		Settings = {Index = 1, Volume = 1},
+		State = {Index = 1, Volume = 1},
 		Songs = {Names = {}, Files = {}, Default = 1}
 	}
 
 	function Music.SetStatus(text)
-		Util.SetLabel(Music.StatusLabel, "Status: " .. tostring(text))
+		setLabel(Music.StatusLabel, "Status: " .. tostring(text))
 	end
 
 	function Music.IsSupported()
@@ -107,7 +118,7 @@ return function(ctx)
 	function Music.ApplyList()
 		local names = Music.Songs.Names
 
-		Music.Settings.Index = Music.Songs.Default
+		Music.State.Index = Music.Songs.Default
 
 		local dropdown = Music.Dropdown
 
@@ -116,7 +127,7 @@ return function(ctx)
 		end
 
 		if dropdown and type(dropdown.Select) == "function" then
-			pcall(dropdown.Select, dropdown, names[Music.Settings.Index])
+			pcall(dropdown.Select, dropdown, names[Music.State.Index])
 		end
 	end
 
@@ -143,7 +154,7 @@ return function(ctx)
 			if #Music.Songs.Names == 0 then
 				Music.Pending = false
 				Music.SetStatus("Song list failed to load")
-				Log.Warn("Music error: could not load songs.json")
+				logWarning("Music error: could not load songs.json")
 				return
 			end
 
@@ -201,7 +212,7 @@ return function(ctx)
 
 	function Music.Play()
 		if not Music.IsSupported() then
-			Util.Notify("Music", "Executor does not support custom audio.", 3)
+			notify("Music", "Executor does not support custom audio.", 3)
 			return
 		end
 
@@ -216,7 +227,7 @@ return function(ctx)
 
 		Music.Stop()
 
-		local index = Music.Settings.Index
+		local index = Music.State.Index
 		local file = songs.Files[index] or songs.Files[1]
 		local title = songs.Names[index] or songs.Names[1]
 		local token = Music.Token
@@ -234,7 +245,7 @@ return function(ctx)
 				local sound = Instance.new("Sound")
 				sound.Name = "ZenraMusic"
 				sound.SoundId = asset
-				sound.Volume = Music.Settings.Volume
+				sound.Volume = Music.State.Volume
 				sound.Looped = true
 				sound.Parent = SoundService
 
@@ -246,13 +257,13 @@ return function(ctx)
 
 			if not ok then
 				Music.SetStatus("Error: " .. tostring(err))
-				Log.Warn("Music error: " .. tostring(err))
+				logWarning("Music error: " .. tostring(err))
 			end
 		end)
 	end
 
 	function Music.BuildUi(tab)
-		local section = Ui.AddSection(tab, "Music")
+		local section = addSection(tab, "Music")
 
 		Music.StatusLabel = section:Section({
 			Title = "Status: Stopped",
@@ -271,7 +282,7 @@ return function(ctx)
 
 				for index, songName in ipairs(Music.Songs.Names) do
 					if songName == name then
-						Music.Settings.Index = index
+						Music.State.Index = index
 						break
 					end
 				end
@@ -282,16 +293,16 @@ return function(ctx)
 			end
 		})
 
-		Ui.AddSlider(section, "Music Volume", "Music_Volume", 0, 5, 1, function(value)
-			Music.Settings.Volume = tonumber(value) or 1
+		addSlider(section, "Music Volume", "Music_Volume", 0, 5, 1, function(value)
+			Music.State.Volume = tonumber(value) or 1
 
 			if Music.Sound then
-				Music.Sound.Volume = Music.Settings.Volume
+				Music.Sound.Volume = Music.State.Volume
 			end
 		end)
 
-		Ui.AddButton(section, "PLAY", Music.Play)
-		Ui.AddButton(section, "STOP", Music.Stop)
+		addButton(section, "PLAY", Music.Play)
+		addButton(section, "STOP", Music.Stop)
 
 		Music.LoadList()
 		task.defer(Music.Play)
@@ -299,5 +310,5 @@ return function(ctx)
 
 	Runtime.OnShutdown(Music.Shutdown)
 
-	ctx.Music = Music
+	G.Music = Music
 end
