@@ -1,48 +1,32 @@
-return function(G)
-	local Firebase = G.Firebase
-	local Http = G.Http
-	local HttpService = G.HttpService
-	local LocalPlayer = G.LocalPlayer
-	local logWarning = G.logWarning
-	local MarketplaceService = G.MarketplaceService
-	local Overlay = G.Overlay
-	local Players = G.Players
-	local ReportTab = G.ReportTab
-	local RunService = G.RunService
-	local Runtime = G.Runtime
-	local Session = G.Session
-	local TweenService = G.TweenService
-	local addButton = G.addButton
-	local addInfoLine = G.addInfoLine
-	local addSection = G.addSection
-	local isDeveloper = G.isDeveloper
-	local isDeveloperId = G.isDeveloperId
-	local newMaid = G.newMaid
-	local notify = G.notify
-	local setLabel = G.setLabel
-	local spawnLoop = G.spawnLoop
-	local trim = G.trim
-	local window = G.window
+return function(ctx)
+	local Firebase = ctx.Config.Firebase
+	local Http = ctx.Http
+	local HttpService = ctx.Services.HttpService
+	local Log = ctx.Log
+	local LocalPlayer = ctx.LocalPlayer
+	local MarketplaceService = ctx.Services.MarketplaceService
+	local Overlay = ctx.Overlay
+	local Players = ctx.Services.Players
+	local RunService = ctx.Services.RunService
+	local Runtime = ctx.Runtime
+	local Session = ctx.Session
+	local TweenService = ctx.Services.TweenService
+	local Ui = ctx.Ui
+	local Util = ctx.Util
+	local ReportTab = ctx.Tabs.Report
+	local window = ctx.Window
 
 	local httpRequest = (type(request) == "function" and request)
 		or (type(http_request) == "function" and http_request)
 		or (type(syn) == "table" and type(syn.request) == "function" and syn.request)
 
-	local httpGet = G.Http and G.Http.Get or function(url)
-		local ok, body = pcall(game.HttpGet, game, url)
-
-		if ok and type(body) == "string" and body ~= "" then
-			return body
-		end
-
-		return nil, ok and "empty response" or tostring(body)
-	end
+	local httpGet = ctx.Http.Get
 
 	do
 		local host = type(Firebase) == "table" and type(Firebase.Url) == "string" and Firebase.Url:match("^https://([^/%?#]+)")
 
 		if Http and host then
-			Http.Hosts[host] = true
+			Http.AllowedHosts[host] = true
 		end
 	end
 
@@ -102,7 +86,7 @@ return function(G)
 
 		local body = tostring(response.Body or "")
 
-		if trim(body) == "null" then
+		if Util.Trim(body) == "null" then
 			return {}
 		end
 
@@ -270,11 +254,11 @@ return function(G)
 		end
 
 		local function track(plr, announce)
-			if tracked[plr] or not isDeveloper(plr) then
+			if tracked[plr] or not Util.IsDeveloper(plr) then
 				return
 			end
 
-			local entry = newMaid()
+			local entry = ctx.NewMaid()
 			tracked[plr] = entry
 			refreshMark(plr)
 
@@ -321,7 +305,7 @@ return function(G)
 			end
 		end)
 
-		spawnLoop(1, function()
+		Util.Loop(1, function()
 			for plr in pairs(tracked) do
 				if plr.Parent then
 					refreshMark(plr)
@@ -342,7 +326,7 @@ return function(G)
 
 	local function sendPresence()
 		if not httpRequest then
-			logWarning("Presence skipped: executor has no request().")
+			Log.Warn("Presence skipped: executor has no request().")
 			return
 		end
 
@@ -358,7 +342,7 @@ return function(G)
 		})
 
 		if not ok or not isSuccess(response) then
-			logWarning("Presence update failed: " .. tostring(ok and response and response.StatusCode or response))
+			Log.Warn("Presence update failed: " .. tostring(ok and response and response.StatusCode or response))
 		end
 	end
 
@@ -458,7 +442,7 @@ return function(G)
 			return
 		end
 
-		if type(data.ban) == "table" and not isDeveloper(LocalPlayer) then
+		if type(data.ban) == "table" and not Util.IsDeveloper(LocalPlayer) then
 			local reason = tostring(data.ban.reason or "")
 
 			if reason == "" then
@@ -535,9 +519,9 @@ return function(G)
 		local sending = false
 		local placeName = nil
 
-		local section = addSection(ReportTab, "Send Report")
+		local section = Ui.AddSection(ReportTab, "Send Report")
 
-		addInfoLine(section, "Report a bug, request a song or a feature. Cooldown: " .. COOLDOWN .. "s.")
+		Ui.AddInfo(section, "Report a bug, request a song or a feature. Cooldown: " .. COOLDOWN .. "s.")
 
 		section:Dropdown({
 			Title = "Type",
@@ -591,16 +575,16 @@ return function(G)
 			return placeName
 		end
 
-		addButton(section, "SEND", function()
+		Ui.AddButton(section, "SEND", function()
 			if sending then
 				return
 			end
 
-			local text = trim(messageInput.Value)
+			local text = Util.Trim(messageInput.Value)
 			local problem = validate(text)
 
 			if problem then
-				notify("Report", problem)
+				Util.Notify("Report", problem)
 				return
 			end
 
@@ -631,9 +615,9 @@ return function(G)
 				if ok and isSuccess(response) then
 					lastSent = os.clock()
 					pcall(messageInput.Set, messageInput, "")
-					notify("Report", "Sent. Thank you!")
+					Util.Notify("Report", "Sent. Thank you!")
 				else
-					notify("Report", "Failed to send. Try again later.", 3)
+					Util.Notify("Report", "Failed to send. Try again later.", 3)
 				end
 			end)
 		end)
@@ -754,7 +738,7 @@ return function(G)
 		end
 
 		local function resolveTargetId(raw)
-			raw = trim(raw)
+			raw = Util.Trim(raw)
 
 			if raw == "" then
 				return nil
@@ -779,7 +763,7 @@ return function(G)
 
 		local function requireToken()
 			if not idToken then
-				notify("Premium", SESSION_EXPIRED, 3)
+				Util.Notify("Premium", SESSION_EXPIRED, 3)
 			end
 
 			return idToken
@@ -806,12 +790,12 @@ return function(G)
 					idToken = nil
 				end
 
-				notify("Premium", describeFailure(response, expired), 3)
+				Util.Notify("Premium", describeFailure(response, expired), 3)
 			end)
 		end
 
 		local PremiumTab = window:Tab({Title = "★Premium★", Icon = "crown"})
-		local adminSection = addSection(PremiumTab, "Premium Login")
+		local adminSection = Ui.AddSection(PremiumTab, "Premium Login")
 
 		local passwordInput = adminSection:Input({
 			Title = "Password",
@@ -830,7 +814,7 @@ return function(G)
 				local targetId = resolveTargetId(targetInput.Value)
 
 				if not targetId then
-					notify("Premium", "Target not found.")
+					Util.Notify("Premium", "Target not found.")
 				end
 
 				return targetId
@@ -851,7 +835,7 @@ return function(G)
 					controlPath(targetId, "kill"),
 					value and "true" or "null",
 					function()
-						notify("Premium", (value and "Kill" or "Restore") .. " sent.")
+						Util.Notify("Premium", (value and "Kill" or "Restore") .. " sent.")
 					end,
 					function(response, expired)
 						if expired then
@@ -863,11 +847,11 @@ return function(G)
 				)
 			end
 
-			addButton(adminSection, "KILL SCRIPT TARGET", function()
+			Ui.AddButton(adminSection, "KILL SCRIPT TARGET", function()
 				sendKill(true)
 			end)
 
-			addButton(adminSection, "RESTORE TARGET", function()
+			Ui.AddButton(adminSection, "RESTORE TARGET", function()
 				sendKill(false)
 			end)
 
@@ -877,7 +861,7 @@ return function(G)
 				Value = ""
 			})
 
-			addButton(adminSection, "KICK ALWAYS", function()
+			Ui.AddButton(adminSection, "KICK ALWAYS", function()
 				local targetId = requireTarget()
 
 				if not targetId then
@@ -885,16 +869,16 @@ return function(G)
 				end
 
 				if targetId == LocalPlayer.UserId then
-					notify("Premium", "You cannot kick yourself.")
+					Util.Notify("Premium", "You cannot kick yourself.")
 					return
 				end
 
-				if isDeveloperId(targetId) then
-					notify("Premium", "Developers cannot be kicked.")
+				if Util.IsDeveloperId(targetId) then
+					Util.Notify("Premium", "Developers cannot be kicked.")
 					return
 				end
 
-				local reason = trim(reasonInput.Value)
+				local reason = Util.Trim(reasonInput.Value)
 
 				if reason == "" then
 					reason = "You were kicked by the Developer."
@@ -904,7 +888,7 @@ return function(G)
 					controlPath(targetId, "ban"),
 					HttpService:JSONEncode({reason = reason, t = os.time(), by = LocalPlayer.Name}),
 					function()
-						notify("Premium", "Kick always set for " .. tostring(targetId) .. ".")
+						Util.Notify("Premium", "Kick always set for " .. tostring(targetId) .. ".")
 					end,
 					function()
 						return "Kick always failed."
@@ -912,7 +896,7 @@ return function(G)
 				)
 			end)
 
-			addButton(adminSection, "CANCEL KICK", function()
+			Ui.AddButton(adminSection, "CANCEL KICK", function()
 				local targetId = requireTarget()
 
 				if not targetId then
@@ -923,7 +907,7 @@ return function(G)
 					controlPath(targetId, "ban"),
 					"null",
 					function()
-						notify("Premium", "Kick cancelled.")
+						Util.Notify("Premium", "Kick cancelled.")
 					end,
 					function()
 						return "Cancel kick failed."
@@ -956,7 +940,7 @@ return function(G)
 				if not list then
 					local denied = stale == 401 or stale == 403
 
-					setLabel(
+					Util.SetLabel(
 						listLabel,
 						denied and "Script users: permission denied, publish the new Firebase rules"
 							or "Script users: failed to load"
@@ -966,7 +950,7 @@ return function(G)
 					return
 				end
 
-				setLabel(listLabel, formatPresenceList(list, tostring(LocalPlayer.UserId)))
+				Util.SetLabel(listLabel, formatPresenceList(list, tostring(LocalPlayer.UserId)))
 
 				for index = 1, math.min(#stale, 20) do
 					local item = stale[index]
@@ -976,11 +960,11 @@ return function(G)
 				refreshing = false
 			end
 
-			addButton(adminSection, "REFRESH LIST", function()
+			Ui.AddButton(adminSection, "REFRESH LIST", function()
 				task.spawn(refreshList)
 			end)
 
-			local reportSection = addSection(PremiumTab, "Player Reports")
+			local reportSection = Ui.AddSection(PremiumTab, "Player Reports")
 
 			local reportLabel = reportSection:Section({
 				Title = "Reports: tap REFRESH REPORTS",
@@ -989,7 +973,7 @@ return function(G)
 
 			local loadingReports = false
 
-			addButton(reportSection, "REFRESH REPORTS", function()
+			Ui.AddButton(reportSection, "REFRESH REPORTS", function()
 				if loadingReports then
 					return
 				end
@@ -1007,23 +991,23 @@ return function(G)
 					loadingReports = false
 
 					if list then
-						setLabel(reportLabel, formatReports(list))
+						Util.SetLabel(reportLabel, formatReports(list))
 					elseif status == 401 or status == 403 then
 						idToken = nil
-						notify("Premium", SESSION_EXPIRED, 3)
+						Util.Notify("Premium", SESSION_EXPIRED, 3)
 					else
-						setLabel(reportLabel, "Reports: failed to load")
+						Util.SetLabel(reportLabel, "Reports: failed to load")
 					end
 				end)
 			end)
 
-			addButton(reportSection, "CLEAR ALL REPORTS", function()
+			Ui.AddButton(reportSection, "CLEAR ALL REPORTS", function()
 				adminCall(
 					"/reports",
 					"null",
 					function()
-						setLabel(reportLabel, "Reports: 0")
-						notify("Premium", "All reports cleared.")
+						Util.SetLabel(reportLabel, "Reports: 0")
+						Util.Notify("Premium", "All reports cleared.")
 					end,
 					function()
 						return "Clear reports failed."
@@ -1032,9 +1016,9 @@ return function(G)
 			end)
 		end
 
-		addButton(adminSection, "Unlock Premium", function()
+		Ui.AddButton(adminSection, "Unlock Premium", function()
 			if passwordInput.Value == "" then
-				notify("Premium", "Enter the password first.")
+				Util.Notify("Premium", "Enter the password first.")
 				return
 			end
 
@@ -1042,7 +1026,7 @@ return function(G)
 				local ok, tokenOrMessage = signIn(passwordInput.Value)
 
 				if not ok then
-					notify("Premium", "Wrong password: " .. tostring(tokenOrMessage), 3)
+					Util.Notify("Premium", "Wrong password: " .. tostring(tokenOrMessage), 3)
 					return
 				end
 
@@ -1054,7 +1038,7 @@ return function(G)
 					buildAdminControls()
 				end
 
-				notify("Premium", "Premium unlocked.")
+				Util.Notify("Premium", "Premium unlocked.")
 			end)
 		end)
 	end
@@ -1083,7 +1067,7 @@ return function(G)
 
 		local ticks = 0
 
-		spawnLoop(15, function()
+		Util.Loop(15, function()
 			runOnce("control", checkControl)
 
 			ticks = ticks + 1
@@ -1094,7 +1078,7 @@ return function(G)
 		end)
 
 		Session:Connect(Players.PlayerRemoving, function(plr)
-			if plr == LocalPlayer or isDeveloper(LocalPlayer) then
+			if plr == LocalPlayer or Util.IsDeveloper(LocalPlayer) then
 				task.spawn(deletePresence, plr.UserId, nil)
 			end
 		end)
